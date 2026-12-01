@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tunewave-shell-v97';
+const CACHE_NAME = 'tunewave-shell-v98';
 const APP_SHELL = [
   './', './index.html', './style.css', './app.js', './config.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'
