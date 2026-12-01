@@ -1064,6 +1064,7 @@
           updateCurrentTrackUI();
           saveState(true);
         } catch (error) {
+          recordPlaybackDiagnostic('play-rejected', { stage: 'resume-same-track', name: error?.name || '', message: String(error?.message || '') });
           if (requestId !== state.playbackVersion) return;
           state.isResolvingPlayback = false;
           updateCurrentTrackUI();
@@ -1113,6 +1114,11 @@
       updateCurrentTrackUI();
       saveState(true);
     } catch (error) {
+      recordPlaybackDiagnostic('playback-start-failed', {
+        stage: 'resolve-or-play',
+        name: error?.name || '',
+        message: String(error?.message || '')
+      });
       if (requestId !== state.playbackVersion || !state.current || trackId(state.current) !== requestedId) return;
       state.isResolvingPlayback = false;
       updateCurrentTrackUI();
