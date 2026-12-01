@@ -38,6 +38,99 @@
     searchVersion: 0, playbackVersion: 0, isResolvingPlayback: false
   };
 
+  const PLAYBACK_DIAGNOSTICS_KEY = 'tunewave-playback-diagnostics-v1';
+  const PLAYBACK_DIAGNOSTICS_LIMIT = 500;
+  let expectedPause = null;
+
+  // Local-only event trace. It stores no full stream URL, query string, title,
+  // artist name, cookie, or authentication token.
+  function recordPlaybackDiagnostic(eventName, details = {}) {
+    try {
+      const raw = localStorage.getItem(PLAYBACK_DIAGNOSTICS_KEY);
+      const entries = raw ? JSON.parse(raw) : [];
+      const list = Array.isArray(entries) ? entries : [];
+      let standalone = false;
+      try {
+        standalone = window.matchMedia('(display-mode: standalone)').matches ||
+          window.matchMedia('(display-mode: fullscreen)').matches ||
+          window.navigator.standalone === true;
+      } catch (_) {}
+      let streamHost = '';
+      try {
+        const activeUrl = audio.currentSrc || audio.src || '';
+        if (activeUrl) streamHost = new URL(activeUrl, location.href).hostname;
+      } catch (_) {}
+      const entry = {
+        at: new Date().toISOString(),
+        event: String(eventName),
+        visibility: document.visibilityState,
+        pageFocused: typeof document.hasFocus === 'function' ? document.hasFocus() : null,
+        standalone,
+        online: navigator.onLine,
+        audioPaused: audio.paused,
+        currentTime: Number.isFinite(audio.currentTime) ? Math.round(audio.currentTime * 10) / 10 : null,
+        readyState: audio.readyState,
+        networkState: audio.networkState,
+        mediaErrorCode: audio.error ? audio.error.code : null,
+        mediaSessionState: navigator.mediaSession ? navigator.mediaSession.playbackState : null,
+        mediaSessionSupported: 'mediaSession' in navigator,
+        audioSessionSupported: 'audioSession' in navigator,
+        source: state.current ? String(state.current.source || '') : '',
+        streamHost,
+        details
+      };
+      list.push(entry);
+      localStorage.setItem(PLAYBACK_DIAGNOSTICS_KEY, JSON.stringify(list.slice(-PLAYBACK_DIAGNOSTICS_LIMIT)));
+    } catch (_) {
+      // Diagnostics must never interfere with playback if storage is disabled/full.
+    }
+  }
+
+  function pauseAudio(reason) {
+    const wasPlaying = !audio.paused;
+    expectedPause = wasPlaying ? { reason: String(reason || 'app-request'), at: Date.now() } : null;
+    recordPlaybackDiagnostic('pause-request', { reason: String(reason || 'app-request'), wasPlaying });
+    audio.pause();
+  }
+
+  function exportPlaybackDiagnostics() {
+    let entries = [];
+    try {
+      const raw = localStorage.getItem(PLAYBACK_DIAGNOSTICS_KEY);
+      entries = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(entries)) entries = [];
+    } catch (_) { entries = []; }
+    const report = {
+      product: 'TuneWave playback diagnostics',
+      exportedAt: new Date().toISOString(),
+      browserUserAgent: navigator.userAgent,
+      browserLanguage: navigator.language || '',
+      displayMode: (() => {
+        try { return window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser'; }
+        catch (_) { return 'unknown'; }
+      })(),
+      entries
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'tunewave-playback-diagnostics.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    const status = $('#playback-diagnostics-status');
+    if (status) status.textContent = 'Exported ' + entries.length + ' recent playback events.';
+  }
+
+  function clearPlaybackDiagnostics() {
+    try { localStorage.removeItem(PLAYBACK_DIAGNOSTICS_KEY); } catch (_) {}
+    recordPlaybackDiagnostic('diagnostics-cleared');
+    const status = $('#playback-diagnostics-status');
+    if (status) status.textContent = 'Diagnostic history cleared.';
+  }
+
   function readState() {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -643,7 +736,7 @@
       officialEmbedActive = true;
       state.playbackVersion++;
       state.isResolvingPlayback = false;
-      audio.pause();
+      pauseAudio('load-official-youtube-embed');
       updateCurrentTrackUI();
       // Normal Edge tabs let the official iframe own its session. Installed standalone
       // apps also publish a fallback parent session because nested iframe sessions may
@@ -903,11 +996,15 @@
     if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setActionHandler !== 'function' || mediaSessionActionHandlersInstalled) return;
     const handlers = {
       play: () => {
+        recordPlaybackDiagnostic('media-session-action', { action: 'play' });
         if (state.current && (!audio.src || audio.error)) playTrack(state.current, state.queueIndex, state.position);
-        else audio.play().catch(() => toast('Tap Play in TuneWave to resume.'));
+        else audio.play().catch(error => {
+          recordPlaybackDiagnostic('media-session-play-rejected', { name: error?.name || '', message: String(error?.message || '') });
+          toast('Tap Play in TuneWave to resume.');
+        });
       },
-      pause: () => audio.pause(),
-      stop: () => { audio.pause(); try { audio.currentTime = 0; } catch (_) {} },
+      pause: () => pauseAudio('media-session-pause'),
+      stop: () => { pauseAudio('media-session-stop'); try { audio.currentTime = 0; } catch (_) {} },
       previoustrack: () => playRelative(-1),
       nexttrack: () => playRelative(1),
       seekbackward: details => { audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset || 10)); },
@@ -975,7 +1072,7 @@
       } else {
         state.playbackVersion++;
         state.isResolvingPlayback = false;
-        audio.pause();
+        pauseAudio('same-track-toggle-pause');
         updateCurrentTrackUI();
       }
       return;
@@ -991,7 +1088,7 @@
     }
     state.current = { ...track, source: track.source || 'Music source', streamUrl: track.streamUrl || '' };
     state.position = Math.max(0, Number(resumeAt) || 0);
-    audio.pause();
+    pauseAudio('switch-track');
     audio.removeAttribute('src');
     audio.load();
     audio.volume = state.volume;
@@ -1315,7 +1412,7 @@
       state.playbackVersion++;
       state.isResolvingPlayback = false;
       const wasPlaying = !audio.paused;
-      audio.pause();
+      pauseAudio('cancel-pending-playback');
       updateCurrentTrackUI();
       saveState(true);
       toast(wasPlaying ? 'Playback paused.' : 'Playback cancelled. Tap Play to retry.', 2400);
@@ -1330,13 +1427,15 @@
       // Go through playTrack so the loading state, resume position and errors are unified.
       playTrack(state.current, state.queueIndex, state.position);
     } else {
-      audio.pause();
+      pauseAudio('main-player-toggle-pause');
       updateCurrentTrackUI();
       saveState(true);
     }
   }
 
   audio.addEventListener('play', () => {
+    expectedPause = null;
+    recordPlaybackDiagnostic('audio-play');
     state.isResolvingPlayback = false;
     stopOfficialEmbed();
     preferMusicPlaybackSession();
@@ -1344,16 +1443,32 @@
     saveState(true);
   });
   audio.addEventListener('playing', () => {
+    expectedPause = null;
+    recordPlaybackDiagnostic('audio-playing');
     preferMusicPlaybackSession();
     state.isResolvingPlayback = false;
     updateCurrentTrackUI();
   });
-  audio.addEventListener('pause', () => { state.position = audio.currentTime || state.position; updateCurrentTrackUI(); saveState(true); });
+  audio.addEventListener('pause', () => {
+    const requested = expectedPause && (Date.now() - expectedPause.at) < 3000 ? expectedPause.reason : '';
+    expectedPause = null;
+    recordPlaybackDiagnostic('audio-pause', { cause: requested || 'not-requested-by-tunewave-code' });
+    state.position = audio.currentTime || state.position;
+    updateCurrentTrackUI();
+    saveState(true);
+  });
   audio.addEventListener('timeupdate', () => { updateProgress(); updateMediaSessionPosition(); state.position = audio.currentTime || 0; saveState(false); });
+  ['waiting', 'stalled', 'suspend', 'abort', 'emptied', 'loadstart', 'canplay', 'canplaythrough', 'seeking', 'seeked'].forEach(eventName => {
+    audio.addEventListener(eventName, () => recordPlaybackDiagnostic('audio-' + eventName));
+  });
   audio.addEventListener('loadedmetadata', () => { updateProgress(); updateMediaSessionPosition(); });
   audio.addEventListener('durationchange', () => { updateProgress(); updateMediaSessionPosition(); });
   audio.addEventListener('ended', () => { state.position = 0; saveState(true); playRelative(1); });
   audio.addEventListener('error', () => {
+    recordPlaybackDiagnostic('audio-error', {
+      code: audio.error ? audio.error.code : null,
+      message: audio.error ? String(audio.error.message || '') : ''
+    });
     state.isResolvingPlayback = false;
     updateCurrentTrackUI();
     if (state.current) {
@@ -1363,8 +1478,23 @@
   });
   window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); state.installPrompt = event; $('#install-button').title = 'Download and install TuneWave'; });
   window.addEventListener('appinstalled', () => toast('TuneWave was installed. Enjoy listening!'));
-  window.addEventListener('pagehide', () => saveState(true));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveState(true); });
+  window.addEventListener('pagehide', event => {
+    recordPlaybackDiagnostic('pagehide', { persisted: Boolean(event.persisted) });
+    saveState(true);
+  });
+  window.addEventListener('pageshow', event => recordPlaybackDiagnostic('pageshow', { persisted: Boolean(event.persisted) }));
+  document.addEventListener('visibilitychange', () => {
+    recordPlaybackDiagnostic('visibilitychange', { visibility: document.visibilityState });
+    if (document.visibilityState === 'hidden') saveState(true);
+  });
+  document.addEventListener('freeze', () => recordPlaybackDiagnostic('document-freeze'));
+  document.addEventListener('resume', () => recordPlaybackDiagnostic('document-resume'));
+  window.addEventListener('offline', () => recordPlaybackDiagnostic('network-offline'));
+  window.addEventListener('online', () => recordPlaybackDiagnostic('network-online'));
+
+  $('#export-playback-diagnostics')?.addEventListener('click', exportPlaybackDiagnostics);
+  $('#clear-playback-diagnostics')?.addEventListener('click', clearPlaybackDiagnostics);
+  recordPlaybackDiagnostic('app-start');
 
   function restoreSession() {
     audio.volume = state.volume;
