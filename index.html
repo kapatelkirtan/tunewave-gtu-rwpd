@@ -399,6 +399,15 @@
       <input id="volume-input" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Playback volume">
       <p class="settings-volume-help">Use the slider to set the player’s output level.</p>
     </div>
+    <details class="playback-diagnostics-panel">
+      <summary>Background playback diagnostics</summary>
+      <p>Records playback, buffering, page lifecycle and interruption events locally on this device. It does not store full stream URLs, song titles, artist names or login details. Export the log after reproducing the issue.</p>
+      <div class="diagnostics-actions">
+        <button class="outline-button" id="export-playback-diagnostics" type="button">Export playback log</button>
+        <button class="tiny-action" id="clear-playback-diagnostics" type="button">Clear log</button>
+      </div>
+      <p id="playback-diagnostics-status" role="status">No diagnostic export yet.</p>
+    </details>
   </dialog>
 
   <dialog class="info-dialog" id="info-dialog">
