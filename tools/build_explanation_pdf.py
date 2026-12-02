@@ -85,9 +85,9 @@ styles.add(ParagraphStyle(name="CoverTitleTW", parent=styles["Title"], fontName=
 styles.add(ParagraphStyle(name="CoverSubTW", parent=styles["Normal"], fontName=FONT,
     fontSize=11, leading=17, textColor=colors.HexColor("#536579"), alignment=TA_CENTER))
 styles.add(ParagraphStyle(name="H1TW", parent=styles["Heading1"], fontName=FONT_BOLD,
-    fontSize=17, leading=22, textColor=colors.HexColor("#102235"), spaceBefore=8, spaceAfter=8))
+    fontSize=17, leading=22, textColor=colors.HexColor("#102235"), spaceBefore=8, spaceAfter=8, keepWithNext=True))
 styles.add(ParagraphStyle(name="H2TW", parent=styles["Heading2"], fontName=FONT_BOLD,
-    fontSize=12, leading=16, textColor=colors.HexColor("#155e75"), spaceBefore=8, spaceAfter=5))
+    fontSize=12, leading=16, textColor=colors.HexColor("#155e75"), spaceBefore=8, spaceAfter=5, keepWithNext=True))
 styles.add(ParagraphStyle(name="BodyTW", parent=styles["BodyText"], fontName=FONT,
     fontSize=8.6, leading=13, textColor=colors.HexColor("#263645"), spaceAfter=5))
 styles.add(ParagraphStyle(name="SmallTW", parent=styles["BodyText"], fontName=FONT,
@@ -254,7 +254,7 @@ table([
 ], [71 * mm, 101 * mm])
 
 # index.html
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("3. index.html - page structure")
 html_lines = read_text("index.html").splitlines()
 story.append(P(f"Current file length: {len(html_lines)} lines. The ranges below are calculated from the delivered file.", "SmallTW"))
@@ -300,7 +300,7 @@ table([
 story.append(P("Why are the original classes still present? Classes such as .welcome-row, .now-card and .bottom-player are hooks used by the original stylesheet. Keeping them preserves the original look and JavaScript selectors. Bootstrap classes are added alongside them rather than deleting those hooks.", "BodyTW"))
 
 # CSS
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("4. style.css - design and responsive behaviour")
 css_lines = read_text("style.css").splitlines()
 story.append(P(f"Current file length: {len(css_lines)} lines. The original stylesheet is intentionally retained; Bootstrap loads before it so TuneWave's more specific theme rules can preserve the design.", "SmallTW"))
@@ -329,7 +329,7 @@ for title, start, end in css_sections:
 story.append(P("Important presentation point: Bootstrap is the layout/component framework. The original CSS is still necessary for the brand-specific artwork, glow effects, custom player, queue, responsive navigation and exact spacing. Removing the custom CSS would change the appearance.", "CalloutTW"))
 
 # student-customization.js
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("5. student-customization.js - student editable code")
 stu = read_text("student-customization.js").splitlines()
 story.append(P(f"Current file length: {len(stu)} lines. This is the easiest file to personalise without changing the music engine.", "SmallTW"))
@@ -405,7 +405,7 @@ table(rows, [14 * mm, 158 * mm])
 story.append(P("Student task: personally change the welcome text, at least five quick-search items and one or more accent colours. Then explain why label and query are different: label is what the user sees; query is what TuneWave searches for.", "CalloutTW"))
 
 # app.js
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("6. app.js - the existing TuneWave application engine")
 app_lines = read_text("app.js").splitlines()
 story.append(P(f"Current file length: {len(app_lines)} lines. This large file is preserved. It is not replaced by a short demo player.", "SmallTW"))
@@ -465,7 +465,7 @@ table([
 story.append(P("Viva warning: Media Session is metadata/control integration. It is not an Android service. Direct streams use one HTML audio element. YouTube runs in an official cross-origin iframe and stays controlled by YouTube and the browser.", "CalloutTW"))
 
 # config, SW, manifest
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("7. Configuration and Progressive Web App files")
 heading("config.js", 2)
 config = read_text("config.js").splitlines()
@@ -490,7 +490,7 @@ heading("Bootstrap offline note", 2)
 story.append(P("The Bootstrap CSS and JavaScript are loaded from jsDelivr. This keeps the repository simple and uses the official v5.3.9 CDN with SRI. It also means a first-time offline load may not have the Bootstrap CDN files. Music APIs and music streams also require a network connection.", "BodyTW"))
 
 # backend
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("8. Backend and deployment files")
 for path, purpose in [
     ("server.js", "The root Node/Express provider bridge. It validates queries, sets CORS and caching headers, calls external provider APIs, normalises provider data and exposes JSON endpoints."),
@@ -519,7 +519,7 @@ heading("README.md and STUDENT-CUSTOMIZATION-GUIDE.md", 2)
 story.append(P("README.md gives the project overview, Bootstrap version, local run instructions, existing features, folder map and provider limitations. STUDENT-CUSTOMIZATION-GUIDE.md is the checklist for your own edits and for recording authorship honestly.", "BodyTW"))
 
 # Viva
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("9. Teacher viva preparation")
 viva = [
     ("What is Bootstrap?", "Bootstrap is a front-end framework with ready-made responsive layout, utility classes and components."),
@@ -575,7 +575,7 @@ for x in [
     bullet(x)
 
 # Final source list
-story.append(PageBreak())
+story.append(Spacer(1, 6 * mm))
 heading("11. Source files used for this explanation")
 for path in [
     "index.html", "style.css", "student-customization.js", "app.js", "config.js",
