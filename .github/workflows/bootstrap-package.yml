@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
 
       - name: Validate project paths and feature hooks
-        run: python tools/validate_project.py
+        run: python tools/validate_project.py | tee validation.txt
 
       - name: Check JavaScript syntax
         run: |
@@ -64,6 +64,7 @@ jobs:
           print(f"Created {out} ({out.stat().st_size} bytes)")
           PY
           cp CODE-EXPLANATION.pdf deliverables/CODE-EXPLANATION.pdf
+          cp validation.txt deliverables/validation.txt
           cat > deliverables/README-PREVIEW.txt <<'EOF'
           TUNEWAVE BOOTSTRAP PREVIEW
           
@@ -84,5 +85,6 @@ jobs:
             deliverables/TuneWave-Bootstrap-Website-Source.zip
             deliverables/CODE-EXPLANATION.pdf
             deliverables/README-PREVIEW.txt
+            deliverables/validation.txt
           if-no-files-found: error
           retention-days: 30
