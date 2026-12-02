@@ -1,0 +1,88 @@
+name: TuneWave Bootstrap package and checks
+
+on:
+  push:
+    branches:
+      - bootstrap-rebuild
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate project paths and feature hooks
+        run: python tools/validate_project.py
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check student-customization.js
+          node --check server.js
+          node --check jamendo-bridge/server.js
+
+      - name: Build source explanation PDF
+        run: |
+          python -m pip install --disable-pip-version-check reportlab
+          python tools/build_explanation_pdf.py
+          test -s CODE-EXPLANATION.pdf
+
+      - name: Package complete website source
+        run: |
+          mkdir -p deliverables
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          root = Path(".")
+          out = Path("deliverables/TuneWave-Bootstrap-Website-Source.zip")
+          excluded = {".git", "node_modules", "deliverables", "__pycache__"}
+          with ZipFile(out, "w", ZIP_DEFLATED) as archive:
+              for path in sorted(root.rglob("*")):
+                  if not path.is_file():
+                      continue
+                  parts = set(path.parts)
+                  if parts & excluded:
+                      continue
+                  if path.suffix == ".pyc":
+                      continue
+                  archive.write(path, path.as_posix())
+          print(f"Created {out} ({out.stat().st_size} bytes)")
+          PY
+          cp CODE-EXPLANATION.pdf deliverables/CODE-EXPLANATION.pdf
+          cat > deliverables/README-PREVIEW.txt <<'EOF'
+          TUNEWAVE BOOTSTRAP PREVIEW
+          
+          1. Extract TuneWave-Bootstrap-Website-Source.zip.
+          2. Open a terminal in the extracted project folder.
+          3. Run: python -m http.server 8080
+          4. Open: http://localhost:8080
+          5. Keep internet access enabled for Bootstrap CDN files and music providers.
+          
+          This is a static website preview. Provider results depend on the remote provider bridge and external services.
+          EOF
+
+      - name: Upload deliverables
+        uses: actions/upload-artifact@v4
+        with:
+          name: tunewave-bootstrap-deliverables
+          path: |
+            deliverables/TuneWave-Bootstrap-Website-Source.zip
+            deliverables/CODE-EXPLANATION.pdf
+            deliverables/README-PREVIEW.txt
+          if-no-files-found: error
+          retention-days: 30
