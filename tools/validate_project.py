@@ -47,12 +47,14 @@ for ident in scan.ids:
 required_ids = [
     "search-form", "search-input", "results-area", "audio-player",
     "main-play-button", "bottom-play-button", "queue-list",
-    "source-connections", "official-player-frame", "mobile-nav",
+    "source-connections", "official-player-frame",
     "bottom-player", "export-playback-diagnostics"
 ]
 for ident in required_ids:
     if ident not in seen:
         errors.append(f"Required existing feature is missing: #{ident}")
+if 'class="mobile-nav' not in html:
+    errors.append("Required mobile navigation class is missing: .mobile-nav")
 
 # Framework verification: stable Bootstrap 5.3.9 and real Bootstrap grid/form utilities.
 required_html = [
