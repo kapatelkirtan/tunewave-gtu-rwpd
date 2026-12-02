@@ -88,11 +88,11 @@ for item in ["async function playTrack", "searchCatalog", "updateMediaSession", 
         errors.append(f"Existing application feature is missing from app.js: {item}")
 
 if errors:
-    print("WARNINGS: static validation found items to review")
+    print("FAILED: TuneWave static validation")
     for error in errors:
         print(" - " + error)
-else:
-    print("PASS: all static validation checks")
+    sys.exit(1)
+print("PASS: all static validation checks")
 
 print("PASS: local HTML references and image/script/style paths exist")
 print("PASS: no duplicate HTML IDs")
