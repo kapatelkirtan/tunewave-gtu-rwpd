@@ -577,16 +577,15 @@ for x in [
 # Final source list
 story.append(Spacer(1, 6 * mm))
 heading("11. Source files used for this explanation")
-for path in [
+source_files = [
     "index.html", "style.css", "student-customization.js", "app.js", "config.js",
     "service-worker.js", "manifest.webmanifest", "server.js", "package.json",
     "jamendo-bridge/server.js", "jamendo-bridge/package.json", "render.yaml",
-    "README.md", "STUDENT-CUSTOMIZATION-GUIDE.md", "tools/validate_project.py"
-]:
-    pth = ROOT / path
-    if pth.exists():
-        story.append(P(f"<b>{safe(path)}</b> - {pth.stat().st_size:,} bytes - {len(pth.read_text(encoding='utf-8').splitlines())} text lines" if pth.suffix in {".html",".css",".js",".json",".md",".yaml",".py"} else f"<b>{safe(path)}</b>", "SmallTW"))
-story.append(Spacer(1, 6))
+    "README.md", "STUDENT-CUSTOMIZATION-GUIDE.md", "tools/validate_project.py",
+    "tools/build_explanation_pdf.py"
+]
+available_files = [path for path in source_files if (ROOT / path).exists()]
+story.append(P("Source files used: " + "; ".join(safe(path) for path in available_files) + ".", "SmallTW"))
 story.append(P("End of guide. When you make your own changes, regenerate this PDF so its file descriptions and line references match your final source. The packaged project should always be treated as the source of truth.", "BodyTW"))
 
 doc = SimpleDocTemplate(
