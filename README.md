@@ -1,3 +1,53 @@
+# TuneWave - Bootstrap 5.3.9 student rebuild
+
+> This is a separate presentation/rebuild branch. The production `main` branch and existing Render deployment are not changed by this student rebuild.
+
+## Framework choice
+
+The project uses **Bootstrap 5.3.9**, the latest stable Bootstrap release verified for this build. Bootstrap 6 is still an alpha prerelease, so it is not used for a school project that needs predictable stable behaviour.
+
+Bootstrap provides the responsive row/column grid, container utilities, navbar, button classes, form controls, range controls, dark theme tokens and JavaScript bundle. The original TuneWave stylesheet remains after Bootstrap so its existing visual identity is preserved.
+
+## Run locally
+
+1. Extract the ZIP.
+2. Open a terminal in this project folder.
+3. Run `python -m http.server 8080` (or use VS Code Live Server).
+4. Open `http://localhost:8080` in a browser.
+5. Internet access is required for Bootstrap CDN assets and connected music providers.
+
+## Original features preserved
+
+The rebuild keeps the existing single-page views (Home, Discover, Library and Liked songs), provider network panel, YouTube official embed, search, voice search, favorites, recent tracks, queue, HTML audio player, Media Session integration, settings dialogs, diagnostic export, PWA manifest and service worker.
+
+Provider playback and commercial music availability remain subject to each provider's terms, region, account requirements and the current backend configuration.
+
+## Contribution honesty
+
+The AI-assisted Bootstrap scaffold is labelled in source comments. The student-customization block is a clearly identified starter area. **The 60/40 split is a classroom authorship target, not a mathematically verified property of this ZIP.** Comments do not prove authorship. To meet the requirement honestly, personally edit the marked values and content, understand those edits, and keep a record of what you changed. See `STUDENT-CUSTOMIZATION-GUIDE.md`.
+
+## Explanation
+
+See `CODE-EXPLANATION.pdf` for the explanation of the actual delivered source files and viva notes. The full source files remain the final authority if line numbers change after your own edits.
+
+## Project structure
+
+- `index.html` - single-page website markup and Bootstrap classes
+- `style.css` - original TuneWave visual theme plus Bootstrap layout integration
+- `student-customization.js` - editable student content (quick searches, title and credit)
+- `app.js` - existing player, provider search, queue, favourites and diagnostics
+- `config.js` - public API base URLs (do not put secrets here)
+- `service-worker.js` - PWA shell caching
+- `manifest.webmanifest` - PWA installation metadata
+- `server.js`, `jamendo-bridge/` - existing provider bridge/server code
+- `tools/` - explanation and packaging scripts
+- `assets` and root image files - original TuneWave artwork/icons
+
+
+---
+
+## Original project notes
+
 # TuneWave — PWA install fix
 
 This archive is **root-ready**: `index.html`, `manifest.webmanifest`, `service-worker.js`, `assets/`, `robots.txt`, and `sitemap.xml` are directly at the archive root. Do not deploy this archive with an extra enclosing folder.
